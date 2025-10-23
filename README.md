@@ -1,54 +1,82 @@
-# Technical Test - Frontend Dashboard SGT
+# Technical Test - Frontend Dashboard (Summit Global Teknologi)
 
-Ini adalah proyek dashboard manajemen produk yang dibuat sebagai bagian dari proses seleksi di PT Summit Global Teknologi.
+Proyek ini adalah sebuah dashboard manajemen produk yang dibuat untuk memenuhi *technical test* posisi Junior Frontend Developer di Summit Global Teknologi.
 
-## Fitur Utama
+Aplikasi ini dibangun menggunakan Next.js 14 dengan App Router dan terhubung ke API backend yang disediakan.
 
-- [cite_start]**Menampilkan Data Produk**: Produk ditampilkan dalam bentuk tabel yang mendukung pagination. [cite: 171]
-- [cite_start]**Pencarian Real-time**: Fitur pencarian dengan *debounce* 300ms untuk mencari produk berdasarkan nama, kategori, atau deskripsi. [cite: 113, 116, 148]
-- [cite_start]**Fungsionalitas Create & Update**: Menambah dan mengubah data produk melalui satu komponen modal yang sama. [cite: 118, 172]
-- [cite_start]**Arsitektur Proxy**: Frontend memanggil API internal Next.js yang berfungsi sebagai proxy ke API backend. [cite: 59, 173]
-- [cite_start]**Loading & Error States**: Memberikan feedback visual kepada pengguna saat memuat data atau jika terjadi error. [cite: 144, 145, 174]
+## Fitur
+
+- **Manajemen Produk (CRUD)**: Menampilkan data produk dalam tabel, serta fungsionalitas untuk membuat dan mengedit produk melalui modal.
+- **Tabel Interaktif**: Tabel data dilengkapi dengan pagination untuk navigasi halaman.
+- **Pencarian Real-time**: Fitur pencarian dengan *debounce* 300ms untuk memfilter produk berdasarkan nama, kategori, atau deskripsi.
+- **Arsitektur API Proxy**: Untuk keamanan dan modularitas, semua panggilan API dari frontend dilakukan melalui API Routes internal Next.js.
+- **State Handling**: Implementasi *loading state* saat mengambil data dan *error handling* jika terjadi kegagalan.
+
+### ✨ Fitur Bonus
+- **Otentikasi Pengguna**: Sistem login menggunakan **Firebase Authentication** (Email & Password).
+- **Halaman Terproteksi**: Halaman dashboard produk hanya dapat diakses oleh pengguna yang sudah login.
+- **Otorisasi API**: Setiap panggilan API ke backend diamankan dan divalidasi menggunakan token JWT dari Firebase.
 
 ## Teknologi yang Digunakan
 
-- [cite_start]**Next.js 14** (App Router) [cite: 58]
-- [cite_start]**TypeScript** [cite: 58]
-- [cite_start]**Ant Design (antd)** [cite: 58]
-- [cite_start]**Axios** [cite: 58]
+- Next.js 14 (App Router)
+- React & TypeScript
+- Ant Design (Antd)
+- Axios
+- Firebase Authentication
 
 ## Persyaratan Sistem
 
-- Node.js (v18.x atau lebih baru)
-- npm atau yarn
+- Node.js (v18.x atau lebih baru direkomendasikan)
+- `npm` atau `yarn`
 
 ## Cara Menjalankan Proyek
 
-**Penting:** Pastikan Anda sudah menjalankan **API Backend** terlebih dahulu sesuai instruksi yang diberikan (`yarn dev` di folder backend).
+#### 1. Jalankan Backend API Terlebih Dahulu
+Proyek ini membutuhkan API backend untuk berjalan.
 
-1.  **Clone Repository**
-    ```bash
-    git clone https://github.com/rafi1363/technical-test-fe.git
-    ```
+a. Navigasi ke folder direktori backend.
+b. Instal dependensi:
+   ```bash
+   npm install
+   # atau
+   yarn install
+   ```
+c. Buat file `.env.dev` di root folder backend dan isi dengan kredensial *service account* Firebase Anda.
+d. Jalankan server backend dalam mode Firebase:
+   ```bash
+   npm run dev:firebase
+   # atau
+   yarn dev:firebase
+   ```
+Server backend akan berjalan di `http://localhost:8001`.
 
-2.  **Masuk ke Direktori Proyek**
-    ```bash
-    cd technical-test-fe
-    ```
-
-3.  **Instalasi Dependensi**
-    ```bash
-    npm install
-    ```
-
-4.  **Jalankan Server Development**
-    ```bash
-    npm run dev
-    ```
-
-5.  **Buka Aplikasi**
-    Buka [http://localhost:3000/products](http://localhost:3000/products) di browser Anda.
+#### 2. Jalankan Frontend (Proyek Ini)
+a. Clone repository ini ke mesin lokal Anda.
+b. Masuk ke direktori proyek:
+   ```bash
+   cd [nama-folder-proyek]
+   ```
+c. Instal semua dependensi yang dibutuhkan:
+   ```bash
+   npm install
+   ```
+d. Buat file `.env.local` di root folder proyek dan isi dengan kredensial Firebase *web app* Anda. Contoh:
+   ```env
+   NEXT_PUBLIC_FIREBASE_API_KEY="AIza..."
+   NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN="..."
+   NEXT_PUBLIC_FIREBASE_PROJECT_ID="..."
+   NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET="..."
+   NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID="..."
+   NEXT_PUBLIC_FIREBASE_APP_ID="..."
+   ```
+e. Jalankan server development frontend:
+   ```bash
+   npm run dev
+   ```
+f. Buka [http://localhost:3000](http://localhost:3000) di browser Anda. Anda akan diarahkan ke halaman login.
 
 ## Catatan Penting
 
-- [cite_start]Tombol **"Delete"** pada tabel sengaja tidak difungsikan karena *endpoint* API untuk menghapus data tidak tersedia pada backend yang disediakan. [cite: 111]
+- Tombol **"Delete"** pada tabel sengaja tidak difungsikan karena *endpoint* API untuk menghapus data tidak tersedia pada spesifikasi backend yang disediakan.
+- Untuk login, silakan gunakan akun yang telah dibuat di Firebase Authentication Console. (untuk akunnya adalah admin123@mail.com dan passwordnya adalah 12345654321)

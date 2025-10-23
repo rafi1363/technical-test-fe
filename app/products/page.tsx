@@ -1,6 +1,8 @@
 // Lokasi: app/products/page.tsx
 "use client"; // Wajib ada untuk menggunakan hooks seperti useState dan useEffect
 
+import { useAuth } from "@/app/context/AuthContext"; // <-- 1. Import useAuth
+import { useRouter } from "next/navigation"; // <-- 2. Import useRouter
 import { useState, useEffect } from "react";
 import axios from "axios";
 import {
@@ -27,6 +29,9 @@ interface Product {
 
 // Ini adalah komponen halaman utama kita
 export default function ProductsPage() {
+  const { user, getToken } = useAuth(); // <-- 3. Ambil user dan fungsi getToken
+  const router = useRouter(); // <-- 4. Inisialisasi router
+
   // State untuk menyimpan daftar produk dari API
   const [products, setProducts] = useState<Product[]>([]);
   // State untuk menampilkan loading saat data diambil
@@ -79,16 +84,20 @@ export default function ProductsPage() {
 
   const handleFormSubmit = async (values: any) => {
     setIsSubmitting(true);
+    const token = await getToken();
     try {
       if (editingProduct) {
         // Mode Edit: Panggil API PUT
         await axios.put(
           `/api/product?product_id=${editingProduct.product_id}`,
-          values
+          values,
+          { headers: { Authorization: token } }
         );
       } else {
         // Mode Create: Panggil API POST
-        await axios.post("/api/product", values);
+        await axios.post("/api/product", values, {
+          headers: { Authorization: token },
+        });
       }
 
       setIsModalOpen(false); // Tutup modal
@@ -107,6 +116,7 @@ export default function ProductsPage() {
     const fetchProducts = async () => {
       try {
         setLoading(true);
+        const token = await getToken();
 
         // Kirim parameter page dan search ke API proxy kita
         const response = await axios.get("/api/products", {
@@ -115,15 +125,23 @@ export default function ProductsPage() {
             limit: pagination.limit,
             search: debouncedSearchTerm,
           },
+          headers: { Authorization: token },
         });
 
-        setProducts(response.data.data);
-        // Simpan informasi pagination dari API
-        setPagination((prev) => ({
-          ...prev,
-          total: response.data.pagination.total,
-        }));
-        setError(null);
+        if (response.data && response.data.is_success) {
+          setProducts(response.data.data);
+          setPagination((prev) => ({
+            ...prev,
+            // Pastikan pagination tidak null sebelum diakses
+            total: response.data.pagination
+              ? response.data.pagination.total
+              : 0,
+          }));
+          setError(null);
+        } else {
+          // Jika API call tidak sukses (misal: token tidak valid atau error lainnya)
+          throw new Error(response.data.data || "Gagal memuat data produk.");
+        }
       } catch (err) {
         console.error("Gagal mengambil data:", err);
         setError("Gagal memuat data. Silakan coba lagi nanti.");
@@ -134,6 +152,16 @@ export default function ProductsPage() {
 
     fetchProducts();
   }, [pagination.page, debouncedSearchTerm, refreshKey]);
+
+  useEffect(() => {
+    // Jika loading user sudah selesai dan ternyata user tidak ada (belum login)
+    if (!user) {
+      router.push("/login");
+    }
+  }, [user, router]);
+  if (!user) {
+    return <Spin tip="Mengarahkan..." fullscreen />;
+  }
 
   // Mendefinisikan kolom-kolom untuk tabel Antd [cite: 57]
   const columns = [
