@@ -1,24 +1,17 @@
-// Lokasi: app/products/page.tsx
-"use client"; // Wajib ada untuk menggunakan hooks seperti useState dan useEffect
+// Lokasi: app/products/page.tsx (Versi Clean Code)
+"use client";
 
-import { useAuth } from "@/app/context/AuthContext"; // <-- 1. Import useAuth
-import { useRouter } from "next/navigation"; // <-- 2. Import useRouter
+import { useAuth } from "@/app/context/AuthContext";
+import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import axios from "axios";
-import {
-  Table,
-  Spin,
-  Alert,
-  Input,
-  Pagination,
-  Button,
-  Modal,
-  Form,
-  InputNumber,
-  Space,
-} from "antd"; // Import komponen yang kita butuhkan
+import { Table, Spin, Alert, Input, Pagination, Button, Space } from "antd";
+import { ProductModal } from "@/app/components/ProductModal";
 
-// Mendefinisikan struktur data produk sesuai PDF [cite: 35-43]
+/**
+ * Mendefinisikan struktur data untuk sebuah produk.
+ * Sebaiknya diletakkan di file terpisah (misal: `types/index.ts`) pada proyek yang lebih besar.
+ */
 interface Product {
   product_id: string;
   product_title: string;
@@ -27,98 +20,66 @@ interface Product {
   product_description?: string;
 }
 
-// Ini adalah komponen halaman utama kita
+/**
+ * Custom hook untuk menunda pembaruan nilai (debounce).
+ * Berguna untuk fitur pencarian agar tidak memanggil API pada setiap ketikan.
+ * @param {string} value Nilai input saat ini.
+ * @param {number} delay Waktu tunda dalam milidetik.
+ * @returns {string} Nilai yang sudah di-debounce.
+ */
+function useDebounce(value: string, delay: number): string {
+  const [debouncedValue, setDebouncedValue] = useState(value);
+  useEffect(() => {
+    const handler = setTimeout(() => setDebouncedValue(value), delay);
+    // Membersihkan timeout pada setiap render ulang untuk me-reset timer.
+    return () => clearTimeout(handler);
+  }, [value, delay]);
+  return debouncedValue;
+}
+
+/**
+ * Komponen Halaman Utama Dashboard Produk.
+ * Bertanggung jawab untuk menampilkan daftar produk, menangani pencarian,
+ * pagination, dan membuka modal untuk fungsionalitas create/edit.
+ */
 export default function ProductsPage() {
-  const { user, getToken } = useAuth(); // <-- 3. Ambil user dan fungsi getToken
-  const router = useRouter(); // <-- 4. Inisialisasi router
+  // --- Hooks untuk Autentikasi & Navigasi ---
+  const { user, getToken } = useAuth();
+  const router = useRouter();
 
-  // State untuk menyimpan daftar produk dari API
+  // --- States untuk Data & UI ---
   const [products, setProducts] = useState<Product[]>([]);
-  // State untuk menampilkan loading saat data diambil
   const [loading, setLoading] = useState(true);
-  // State untuk menyimpan pesan error jika terjadi kesalahan
   const [error, setError] = useState<string | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0); // Pemicu untuk refresh data
 
-  const [form] = Form.useForm(); // Hook dari Antd untuk mengontrol form
-  const [isModalOpen, setIsModalOpen] = useState(false); // Untuk buka/tutup modal
-  const [editingProduct, setEditingProduct] = useState<Product | null>(null); // Untuk tahu kita sedang edit atau buat baru
-  const [isSubmitting, setIsSubmitting] = useState(false); // State loading untuk tombol di modal
-  const [refreshKey, setRefreshKey] = useState(0);
-
+  // --- States untuk Fungsionalitas Tabel ---
   const [pagination, setPagination] = useState({
     page: 1,
     limit: 10,
     total: 0,
   });
-  const [inputValue, setInputValue] = useState(""); // Untuk input langsung
-  const debouncedSearchTerm = useDebounce(inputValue, 300); // Nilai yang di-debounce
+  const [inputValue, setInputValue] = useState("");
+  const debouncedSearchTerm = useDebounce(inputValue, 300);
 
-  function useDebounce(value: string, delay: number) {
-    const [debouncedValue, setDebouncedValue] = useState(value);
-    useEffect(() => {
-      const handler = setTimeout(() => {
-        setDebouncedValue(value);
-      }, delay);
-      return () => {
-        clearTimeout(handler);
-      };
-    }, [value, delay]);
-    return debouncedValue;
-  }
+  // --- States untuk Modal ---
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleCreate = () => {
-    setEditingProduct(null); // Tidak ada produk yang diedit (mode create)
-    form.resetFields(); // Kosongkan form
-    setIsModalOpen(true); // Buka modal
-  };
-
-  const handleEdit = (record: Product) => {
-    setEditingProduct(record); // Simpan data produk yang akan diedit
-    form.setFieldsValue(record); // Isi form dengan data produk
-    setIsModalOpen(true); // Buka modal
-  };
-
-  const handleCancel = () => {
-    setIsModalOpen(false); // Tutup modal
-  };
-
-  const handleFormSubmit = async (values: any) => {
-    setIsSubmitting(true);
-    const token = await getToken();
-    try {
-      if (editingProduct) {
-        // Mode Edit: Panggil API PUT
-        await axios.put(
-          `/api/product?product_id=${editingProduct.product_id}`,
-          values,
-          { headers: { Authorization: token } }
-        );
-      } else {
-        // Mode Create: Panggil API POST
-        await axios.post("/api/product", values, {
-          headers: { Authorization: token },
-        });
-      }
-
-      setIsModalOpen(false); // Tutup modal
-
-      setRefreshKey((oldKey) => oldKey + 1);
-    } catch (error) {
-      console.error("Gagal menyimpan produk:", error);
-      // Di sini Anda bisa menampilkan notifikasi error dengan Antd
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  // useEffect akan berjalan otomatis saat komponen pertama kali ditampilkan
+  // Effect untuk proteksi halaman: Arahkan ke /login jika pengguna tidak terautentikasi.
   useEffect(() => {
-    const fetchProducts = async () => {
-      try {
-        setLoading(true);
-        const token = await getToken();
+    if (!user) router.push("/login");
+  }, [user, router]);
 
-        // Kirim parameter page dan search ke API proxy kita
+  // Effect untuk pengambilan data: Berjalan saat halaman, pencarian, atau refreshKey berubah.
+  useEffect(() => {
+    if (!user) return; // Mencegah fetch data jika user tidak ada
+
+    const fetchProducts = async () => {
+      setLoading(true);
+      try {
+        const token = await getToken();
         const response = await axios.get("/api/products", {
           params: {
             page: pagination.page,
@@ -127,54 +88,69 @@ export default function ProductsPage() {
           },
           headers: { Authorization: token },
         });
-
-        if (response.data && response.data.is_success) {
+        if (response.data?.is_success) {
           setProducts(response.data.data);
           setPagination((prev) => ({
             ...prev,
-            // Pastikan pagination tidak null sebelum diakses
-            total: response.data.pagination
-              ? response.data.pagination.total
-              : 0,
+            total: response.data.pagination?.total || 0,
           }));
           setError(null);
         } else {
-          // Jika API call tidak sukses (misal: token tidak valid atau error lainnya)
-          throw new Error(response.data.data || "Gagal memuat data produk.");
+          throw new Error(response.data?.data || "Gagal memuat data.");
         }
-      } catch (err) {
-        console.error("Gagal mengambil data:", err);
-        setError("Gagal memuat data. Silakan coba lagi nanti.");
+      } catch (err: any) {
+        setError(err.message || "Terjadi kesalahan.");
       } finally {
         setLoading(false);
       }
     };
-
     fetchProducts();
-  }, [pagination.page, debouncedSearchTerm, refreshKey]);
+  }, [pagination.page, debouncedSearchTerm, refreshKey, user, getToken]);
 
-  useEffect(() => {
-    // Jika loading user sudah selesai dan ternyata user tidak ada (belum login)
-    if (!user) {
-      router.push("/login");
+  // --- Handlers untuk Aksi Pengguna ---
+  const handleCreate = () => {
+    setEditingProduct(null); // Set ke null untuk menandakan mode 'create'
+    setIsModalOpen(true);
+  };
+
+  const handleEdit = (record: Product) => {
+    setEditingProduct(record); // Set dengan data produk untuk mode 'edit'
+    setIsModalOpen(true);
+  };
+
+  const handleFormSubmit = async (values: any) => {
+    setIsSubmitting(true);
+    try {
+      const token = await getToken();
+      if (editingProduct) {
+        await axios.put(
+          `/api/product?product_id=${editingProduct.product_id}`,
+          values,
+          { headers: { Authorization: token } }
+        );
+      } else {
+        await axios.post("/api/product", values, {
+          headers: { Authorization: token },
+        });
+      }
+      setIsModalOpen(false);
+      setRefreshKey((k) => k + 1); // Memicu `useEffect` untuk mengambil data ulang
+    } catch (error) {
+      console.error("Gagal menyimpan produk:", error);
+      setError("Gagal menyimpan produk. Silakan coba lagi.");
+    } finally {
+      setIsSubmitting(false);
     }
-  }, [user, router]);
-  if (!user) {
-    return <Spin tip="Mengarahkan..." fullscreen />;
-  }
+  };
 
-  // Mendefinisikan kolom-kolom untuk tabel Antd [cite: 57]
+  // Konfigurasi kolom untuk komponen Ant Design Table.
   const columns = [
-    {
-      title: "Nama Produk",
-      dataIndex: "product_title",
-      key: "product_title",
-    },
+    { title: "Nama Produk", dataIndex: "product_title", key: "product_title" },
     {
       title: "Harga",
       dataIndex: "product_price",
       key: "product_price",
-      render: (price: number) => `Rp ${price.toLocaleString("id-ID")}`, // Format harga
+      render: (price: number) => `Rp ${price.toLocaleString("id-ID")}`,
     },
     {
       title: "Kategori",
@@ -200,102 +176,62 @@ export default function ProductsPage() {
     },
   ];
 
-  // Tampilan
-  if (loading) {
-    return <Spin tip="Memuat data..." size="large" fullscreen />;
-  }
-
-  if (error) {
+  // --- Render Logic ---
+  if (!user) return <Spin tip="Mengarahkan..." fullscreen />;
+  if (error && !loading)
     return <Alert message="Error" description={error} type="error" showIcon />;
-  }
 
   return (
     <div style={{ padding: "24px" }}>
-      <div
+      <header
         style={{
           marginBottom: "16px",
           display: "flex",
           justifyContent: "space-between",
+          alignItems: "center",
         }}
       >
         <h1>Manajemen Produk</h1>
-        <div
-          style={{
-            marginBottom: "16px",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-          }}
-        >
-          <Button type="primary" onClick={handleCreate}>
-            Buat Produk
-          </Button>
-        </div>
-      </div>
+        <Button type-="primary" onClick={handleCreate}>
+          Buat Produk
+        </Button>
+      </header>
 
-      {/* Search Box BARU */}
       <Input
-        placeholder="Cari produk..."
+        placeholder="Cari produk berdasarkan nama, kategori, atau deskripsi..."
         value={inputValue}
         onChange={(e) => {
           setInputValue(e.target.value);
-          setPagination((prev) => ({ ...prev, page: 1 }));
+          setPagination((prev) => ({ ...prev, page: 1 })); // Reset ke halaman 1 saat mencari
         }}
         style={{ marginBottom: "16px" }}
       />
 
-      {/* Tabel masih sama */}
       <Table
         columns={columns}
         dataSource={products}
         rowKey="product_id"
         loading={loading}
-        pagination={false} // <-- Kita akan pakai pagination custom kita sendiri
+        pagination={false} // Pagination dikontrol secara manual di bawah tabel
       />
 
-      {/* Pagination BARU */}
       <Pagination
         current={pagination.page}
         pageSize={pagination.limit}
         total={pagination.total}
-        onChange={(page) => {
-          setPagination((prev) => ({ ...prev, page }));
-        }}
+        onChange={(page) => setPagination((prev) => ({ ...prev, page }))}
         style={{ marginTop: "16px", textAlign: "right" }}
         showSizeChanger={false}
       />
-      <Modal
-        title={editingProduct ? "Edit Produk" : "Buat Produk Baru"}
+
+      {/* Komponen Modal yang sudah dipisah. Logikanya dikontrol oleh state di halaman ini. */}
+      <ProductModal
         open={isModalOpen}
-        onCancel={handleCancel}
-        onOk={() => form.submit()} // Panggil submit form saat OK diklik
-        confirmLoading={isSubmitting} // Tampilkan loading di tombol OK
-      >
-        <Form form={form} layout="vertical" onFinish={handleFormSubmit}>
-          <Form.Item
-            name="product_title"
-            label="Nama Produk"
-            rules={[
-              { required: true, message: "Nama produk tidak boleh kosong!" },
-            ]}
-          >
-            <Input />
-          </Form.Item>
-          <Form.Item
-            name="product_price"
-            label="Harga"
-            rules={[{ required: true, message: "Harga tidak boleh kosong!" }]}
-          >
-            <InputNumber style={{ width: "100%" }} prefix="Rp" />
-          </Form.Item>
-          <Form.Item name="product_category" label="Kategori">
-            <Input />
-          </Form.Item>
-          <Form.Item name="product_description" label="Deskripsi">
-            <Input.TextArea rows={4} />
-          </Form.Item>
-        </Form>
-      </Modal>
+        loading={isSubmitting}
+        initialValues={editingProduct}
+        onCancel={() => setIsModalOpen(false)}
+        onSubmit={handleFormSubmit}
+      />
     </div>
   );
 }

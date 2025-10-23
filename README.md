@@ -55,7 +55,7 @@ Server backend akan berjalan di `http://localhost:8001`.
 a. Clone repository ini ke mesin lokal Anda.
 b. Masuk ke direktori proyek:
    ```bash
-   cd [nama-folder-proyek]
+   cd technical-test-fe
    ```
 c. Instal semua dependensi yang dibutuhkan:
    ```bash
