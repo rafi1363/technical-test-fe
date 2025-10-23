@@ -28,7 +28,7 @@ Ini adalah proyek dashboard manajemen produk yang dibuat sebagai bagian dari pro
 
 1.  **Clone Repository**
     ```bash
-    git clone 
+    git clone https://github.com/rafi1363/technical-test-fe.git
     ```
 
 2.  **Masuk ke Direktori Proyek**
