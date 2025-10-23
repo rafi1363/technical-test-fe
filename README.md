@@ -4,18 +4,18 @@ Ini adalah proyek dashboard manajemen produk yang dibuat sebagai bagian dari pro
 
 ## Fitur Utama
 
-- [cite_start]**Menampilkan Data Produk**: Produk ditampilkan dalam bentuk tabel yang mendukung pagination. [cite: 171]
-- [cite_start]**Pencarian Real-time**: Fitur pencarian dengan *debounce* 300ms untuk mencari produk berdasarkan nama, kategori, atau deskripsi. [cite: 113, 116, 148]
-- [cite_start]**Fungsionalitas Create & Update**: Menambah dan mengubah data produk melalui satu komponen modal yang sama. [cite: 118, 172]
-- [cite_start]**Arsitektur Proxy**: Frontend memanggil API internal Next.js yang berfungsi sebagai proxy ke API backend. [cite: 59, 173]
-- [cite_start]**Loading & Error States**: Memberikan feedback visual kepada pengguna saat memuat data atau jika terjadi error. [cite: 144, 145, 174]
+- **Menampilkan Data Produk**: Produk ditampilkan dalam bentuk tabel yang mendukung pagination. 
+- **Pencarian Real-time**: Fitur pencarian dengan *debounce* 300ms untuk mencari produk berdasarkan nama, kategori, atau deskripsi.
+- **Fungsionalitas Create & Update**: Menambah dan mengubah data produk melalui satu komponen modal yang sama. 
+- **Arsitektur Proxy**: Frontend memanggil API internal Next.js yang berfungsi sebagai proxy ke API backend. 
+- **Loading & Error States**: Memberikan feedback visual kepada pengguna saat memuat data atau jika terjadi error.
 
 ## Teknologi yang Digunakan
 
-- [cite_start]**Next.js 14** (App Router) [cite: 58]
-- [cite_start]**TypeScript** [cite: 58]
-- [cite_start]**Ant Design (antd)** [cite: 58]
-- [cite_start]**Axios** [cite: 58]
+- **Next.js 14** (App Router) [cite: 58]
+- **TypeScript** [cite: 58]
+- **Ant Design (antd)** [cite: 58]
+- **Axios** [cite: 58]
 
 ## Persyaratan Sistem
 
@@ -51,4 +51,4 @@ Ini adalah proyek dashboard manajemen produk yang dibuat sebagai bagian dari pro
 
 ## Catatan Penting
 
-- [cite_start]Tombol **"Delete"** pada tabel sengaja tidak difungsikan karena *endpoint* API untuk menghapus data tidak tersedia pada backend yang disediakan. [cite: 111]
+- Tombol **"Delete"** pada tabel sengaja tidak difungsikan karena *endpoint* API untuk menghapus data tidak tersedia pada backend yang disediakan. [cite: 111]
